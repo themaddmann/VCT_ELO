@@ -1,6 +1,7 @@
 import json
 import math
 import os
+import traceback
 from bs4 import BeautifulSoup
 import requests
 import csv
@@ -39,9 +40,9 @@ def get_map_score(match, file):
   if len(maps) > 1:
     i = 1
     for map in maps:
-      kills = map.find_all('td', class_='mod-vlr-kills')
-      deaths = map.find_all('td', class_='mod-vlr-deaths')
-      assists = map.find_all('td', class_='mod-vlr-assists')
+      kills = map.find_all('span', class_='ovw-kda-stat', attrs={'data-col': 'kills'})
+      deaths = map.find_all('span', class_='ovw-kda-stat', attrs={'data-col': 'deaths'})
+      assists = map.find_all('span', class_='ovw-kda-stat', attrs={'data-col': 'assists'})
       rounds = map.find_all('div', class_='vlr-rounds-row-col')
       map_points = []
       map_point = False
@@ -71,7 +72,10 @@ def get_map_score(match, file):
         else:
           team2mps += 1
       for kill, death, assist in zip(kills, deaths, assists):
-        if index < 5:
+        if index == 0 or index == 6:
+          index+=1
+          continue
+        if index < 6:
           team1kills += int(kill.find('span', class_='mod-both').string)
           team1deaths += int(death.find('span', class_='mod-both').string)
           team1assists += int(assist.find('span', class_='mod-both').string)
@@ -115,7 +119,8 @@ def get_map_score(match, file):
                   'winner kills', 'winner deaths', 'winner assists', 'winner map points',
                   'total rounds', 'overtime rounds']
     matchwriter = csv.DictWriter(csvfile, fieldnames=fieldnames)
-    for t1rounds, t2rounds, t1attacks, t2attacks, t1defenses, t2defenses, t1kills, t2kills, t1deaths, t2deaths, t1assists, t2assists, t1mps, t2mps in zip(team1_scores, team2_scores, team1_attacks, team2_attacks, team1_defenses, team2_defenses, team1_kills, team2_kills, team1_deaths, team2_deaths, team1_assists, team2_assists, team1_mps, team2_mps):
+    for t1rounds, t2rounds, t1attacks, t2attacks, t1defenses, t2defenses, t1kills, t2kills, t1deaths, t2deaths, t1assists, t2assists, t1mps, t2mps in zip(
+      team1_scores, team2_scores, team1_attacks, team2_attacks, team1_defenses, team2_defenses, team1_kills, team2_kills, team1_deaths, team2_deaths, team1_assists, team2_assists, team1_mps, team2_mps):
       if int(t1rounds.string) > int(t2rounds.string):
         matchwriter.writerow({'loser': team2, 'winner': team1, 'margin': int(t1rounds.string) - int(t2rounds.string), 
                               'loser rounds': int(t2rounds.string), 'loser attack rounds': int(t2attacks.string)+int(t1defenses.string), 'loser attack rounds won': int(t2attacks.string), 'loser defense rounds': int(t2defenses.string)+int(t1attacks.string), 
@@ -155,6 +160,7 @@ def create_matches_file(event):
       get_map_score(match.get('href'), 'data/matches-'+event.replace('/', '-')+'.csv')
     except:
       print("Failed to get map score for " + match.get('href'))
+      print(traceback.format_exc())
 
 def create_table(year):
   print('---Creating Table---')
@@ -174,7 +180,7 @@ def create_table(year):
   kprs = []
   dprs = []
   aprs = []
-  mps = []
+  mpgs = []
   mppcts = []
   for team in eteams:
     #if eteams[team]['maps'] > 15:
@@ -186,8 +192,11 @@ def create_table(year):
       kpr = eteams[team]['kills']/eteams[team]['total rounds']
       dpr = eteams[team]['deaths']/eteams[team]['total rounds']
       apr = eteams[team]['assists']/eteams[team]['total rounds']
-      mp = eteams[team]['map points']
-      mppct = eteams[team]['wins']/eteams[team]['map points']
+      mpg = eteams[team]['map points']/eteams[team]['maps']
+      if eteams[team]['map points'] == 0:
+        mppct = 0
+      else:
+        mppct = eteams[team]['wins']/eteams[team]['map points']
       teams.append(team)
       regions.append(eteams[team]['league'])
       maps.append(eteams[team]['maps'])
@@ -201,7 +210,7 @@ def create_table(year):
       kprs.append(kpr)
       dprs.append(dpr)
       aprs.append(apr)
-      mps.append(mp)
+      mpgs.append(mpg)
       mppcts.append(mppct)
 
   df = pd.DataFrame(
@@ -219,7 +228,7 @@ def create_table(year):
       "Kills/Round": kprs,
       "Deaths/Round": dprs,
       "Assists/Round": aprs,
-      "Map Points": mps,
+      "Map Points/Game": mpgs,
       "MP Win %": mppcts
     }
   )
@@ -243,7 +252,7 @@ def calculate_sos():
     json.dump(teams, outfile, indent=2)
   print('---Ending Strength of Schedule Calculation---')
 
-def update_match_results(event, generate_gif):
+def update_match_results(event, generate_gif=False):
   print('---Starting ' + event + ' ---')
   # data_path = "data/" + event.replace('/', '-')
   # if not os.path.exists(data_path):
@@ -304,11 +313,11 @@ def update_match_results(event, generate_gif):
           "wins": 0
         }
         teams[winner] = team
-        if any(q in event for q in ['korea', 'japan', 'sea', 'asia-pacific', 'east-asia', 'pacific']):
+        if any(q in event for q in ['korea', 'japan', 'sea', 'asia-pacific', 'east-asia', 'pacific', 'indonesia', 'thailand', 'malaysia', 'singapore', 'philippines', 'hong-kong', 'vietnam']):
           teams[winner]['league'] = 'Pacific'
-        elif any(q in event for q in ['turkey', 'europe', 'emea']):
+        elif any(q in event for q in ['turkey', 'europe', 'emea', 'cis']):
           teams[winner]['league'] = 'EMEA'
-        elif any(q in event for q in ['north-america', 'latam', 'brazil', 'latin-america']):
+        elif any(q in event for q in ['north-america', 'latam', 'brazil', 'latin-america', 'americas']):
           teams[winner]['league'] = 'Americas'
         elif any(q in event for q in ['china']):
           teams[winner]['league'] = 'China'
@@ -336,11 +345,11 @@ def update_match_results(event, generate_gif):
           "wins": 0
         }
         teams[loser] = team
-        if any(q in event for q in ['korea', 'japan', 'sea', 'asia-pacific', 'east-asia', 'pacific']):
+        if any(q in event for q in ['korea', 'japan', 'sea', 'asia-pacific', 'east-asia', 'pacific', 'indonesia', 'thailand', 'malaysia', 'singapore', 'philippines', 'hong-kong', 'vietnam']):
           teams[loser]['league'] = 'Pacific'
-        elif any(q in event for q in ['turkey', 'europe', 'emea']):
+        elif any(q in event for q in ['turkey', 'europe', 'emea', 'cis']):
           teams[loser]['league'] = 'EMEA'
-        elif any(q in event for q in ['north-america', 'latam', 'brazil', 'latin-america']):
+        elif any(q in event for q in ['north-america', 'latam', 'brazil', 'latin-america', 'americas']):
           teams[loser]['league'] = 'Americas'
         elif any(q in event for q in ['china']):
           teams[loser]['league'] = 'China'
