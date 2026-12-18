@@ -11,7 +11,8 @@ def create_match_data(filename):
     winners = []
     losers = []
     margins = []
-    kprsdiff = []
+    wkprs = []
+    wdprs = []
     pistols = []
     pconversions = []
     bconversions = []
@@ -22,7 +23,6 @@ def create_match_data(filename):
       margin = int(row['winner rounds']) - int(row['loser rounds'])
       winkpr = int(row['winner kills'])/int(row['total rounds'])
       losekpr = int(row['loser kills'])/int(row['total rounds'])
-      kprdiff = winkpr-losekpr
       pistol = row['winner pistols']
       pconversion = row['winner conversions']
       bconversion = row['winner bonuses']
@@ -30,7 +30,8 @@ def create_match_data(filename):
       winners.append(winner)
       losers.append(loser)
       margins.append(margin)
-      kprsdiff.append(kprdiff)
+      wkprs.append(winkpr)
+      wdprs.append(losekpr)
       pistols.append(pistol)
       pconversions.append(pconversion)
       bconversions.append(bconversion)
@@ -40,7 +41,8 @@ def create_match_data(filename):
       "Winner": winners,
       "Loser": losers,
       "Margin": margins,
-      "Kills/Round Differential": kprsdiff,
+      "Winner Kills/Round": wkprs,
+      "Winner Deaths/Round": wdprs,
       "Pistols": pistols,
       "Pistol Conversions": pconversions,
       "Bonus Conversions": bconversions
@@ -74,7 +76,8 @@ def create_team_data(year):
   winpcts = []
   margins = []
   sos = []
-  kprdiffs = []
+  kprs = []
+  dprs = []
   pistolspg = []
   pconversionspg = []
   bconversionspg = []
@@ -84,7 +87,8 @@ def create_team_data(year):
     rpg = eteams[team]['rounds won']/eteams[team]['maps']
     opprpg = (eteams[team]['total rounds']-eteams[team]['rounds won'])/eteams[team]['maps']
     margin = rpg - opprpg
-    kprdiff = eteams[team]['kills']/eteams[team]['total rounds'] - eteams[team]['deaths']/eteams[team]['total rounds']
+    kpr = eteams[team]['kills']/eteams[team]['total rounds'] 
+    dpr = eteams[team]['deaths']/eteams[team]['total rounds']
     pistolpg = eteams[team]['pistols']/eteams[team]['maps']
     pconvpg = eteams[team]['conversions']/eteams[team]['maps']
     bconvpg = eteams[team]['bonuses']/eteams[team]['maps']
@@ -95,7 +99,8 @@ def create_team_data(year):
     winpcts.append(winpct)
     margins.append(margin)
     sos.append(eteams[team]['strength of schedule'])
-    kprdiffs.append(kprdiff)
+    kprs.append(kpr)
+    dprs.append(dpr)
     pistolspg.append(pistolpg)
     pconversionspg.append(pconvpg)
     bconversionspg.append(bconvpg)
@@ -108,7 +113,8 @@ def create_team_data(year):
       'Win %': winpcts,
       'Avg. MoV': margins,
       'SoS': sos,
-      'Kills/Round Differential': kprdiffs,
+      'Kills/Round': kprs,
+      'Deaths/Round': dprs,
       'Pistols/Game': pistolspg,
       'Pistol Conversions/Game': pconversionspg,
       'Bonus Conversions/Game': bconversionspg
